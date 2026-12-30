@@ -1,0 +1,1220 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kana Anki</title>
+  <style>
+    :root {
+      --bg: #0d1117;
+      --surface: #161b22;
+      --surface-elevated: #1c2128;
+      --border: #30363d;
+      --text: #e6edf3;
+      --text-muted: #8b949e;
+      --accent: #3fb950;
+      --accent-hover: #2ea043;
+      --again: #f85149;
+      --hard: #d29922;
+      --good: #3fb950;
+      --easy: #58a6ff;
+      --shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+      --radius: 14px;
+      --header-h: 56px;
+      --drawer-w: 290px;
+    }
+
+    [data-theme="light"] {
+      --bg: #f6f8fa;
+      --surface: #ffffff;
+      --surface-elevated: #f0f2f5;
+      --border: #d0d7de;
+      --text: #1f2328;
+      --text-muted: #57606a;
+      --shadow: 0 12px 32px rgba(31, 35, 40, 0.12);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans JP", sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      line-height: 1.5;
+      transition: background-color 0.2s, color 0.2s;
+    }
+
+    button {
+      font-family: inherit;
+      font-size: inherit;
+      color: inherit;
+      background: none;
+      border: none;
+      cursor: pointer;
+    }
+
+    /* Header */
+    .header {
+      height: var(--header-h);
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 16px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .header-left,
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .icon-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 36px;
+      padding: 0 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-elevated);
+      font-size: 0.875rem;
+      font-weight: 500;
+      transition: border-color 0.15s, background-color 0.15s;
+    }
+
+    .icon-btn:hover {
+      border-color: var(--text-muted);
+    }
+
+    .title {
+      font-size: 1rem;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+    }
+
+    .progress-pill {
+      font-size: 0.8rem;
+      font-variant-numeric: tabular-nums;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+    }
+
+    /* Side Drawer */
+    .backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.55);
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.22s, visibility 0.22s;
+      z-index: 40;
+    }
+
+    .backdrop.open {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .drawer {
+      position: fixed;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      width: min(var(--drawer-w), 85vw);
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      transform: translateX(-100%);
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 50;
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+    }
+
+    .drawer.open {
+      transform: translateX(0);
+    }
+
+    .drawer-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .drawer-header h2 {
+      font-size: 0.95rem;
+      font-weight: 600;
+    }
+
+    .drawer-section {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .drawer-section-title {
+      font-size: 0.72rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+    }
+
+    .option-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .option-btn {
+      width: 100%;
+      text-align: left;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      font-size: 0.875rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      transition: background-color 0.15s, border-color 0.15s;
+    }
+
+    .option-btn:hover {
+      background: var(--surface-elevated);
+    }
+
+    .option-btn.active {
+      background: var(--surface-elevated);
+      border-color: var(--accent);
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .option-count {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    .action-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .action-btn {
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-elevated);
+      font-size: 0.82rem;
+      font-weight: 500;
+      transition: border-color 0.15s;
+    }
+
+    .action-btn:hover {
+      border-color: var(--text-muted);
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 0;
+      font-size: 0.875rem;
+    }
+
+    .toggle-switch {
+      position: relative;
+      width: 40px;
+      height: 22px;
+      display: inline-block;
+    }
+
+    .toggle-switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .slider {
+      position: absolute;
+      inset: 0;
+      background: var(--border);
+      border-radius: 999px;
+      transition: background-color 0.2s;
+      cursor: pointer;
+    }
+
+    .slider::before {
+      content: "";
+      position: absolute;
+      width: 16px;
+      height: 16px;
+      left: 3px;
+      bottom: 3px;
+      background: #fff;
+      border-radius: 50%;
+      transition: transform 0.2s;
+    }
+
+    .toggle-switch input:checked + .slider {
+      background: var(--accent);
+    }
+
+    .toggle-switch input:checked + .slider::before {
+      transform: translateX(18px);
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    .stat-box {
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px;
+      text-align: center;
+    }
+
+    .stat-val {
+      font-size: 1rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stat-label {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+    }
+
+    .shortcuts {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .shortcut-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    kbd {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.72rem;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+
+    /* Main Stage */
+    .main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 16px 32px;
+      gap: 20px;
+      width: 100%;
+      max-width: 600px;
+      margin: 0 auto;
+    }
+
+    .status-box {
+      width: 100%;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      text-align: center;
+      font-size: 0.95rem;
+      color: var(--text-muted);
+    }
+
+    .status-box.error {
+      border-color: var(--again);
+      color: var(--text);
+    }
+
+    .status-box code {
+      display: inline-block;
+      margin-top: 10px;
+      padding: 6px 10px;
+      border-radius: 6px;
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.85rem;
+      color: var(--accent);
+    }
+
+    .deck-badge {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    /* 3D Flashcard */
+    .card-scene {
+      width: 100%;
+      max-width: 440px;
+      height: 300px;
+      perspective: 1000px;
+    }
+
+    .card {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      transform-style: preserve-3d;
+      transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+      cursor: pointer;
+    }
+
+    .card.flipped {
+      transform: rotateY(180deg);
+    }
+
+    .card-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      user-select: none;
+    }
+
+    .card-back {
+      transform: rotateY(180deg);
+    }
+
+    .card-label {
+      position: absolute;
+      top: 14px;
+      left: 16px;
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+    }
+
+    .audio-btn {
+      position: absolute;
+      top: 10px;
+      right: 12px;
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid var(--border);
+      background: var(--surface-elevated);
+      font-size: 0.95rem;
+    }
+
+    .audio-btn:hover {
+      border-color: var(--accent);
+    }
+
+    .kana-main {
+      font-size: clamp(4.5rem, 18vw, 7rem);
+      font-weight: 500;
+      line-height: 1.1;
+    }
+
+    .romaji-back {
+        font-size: clamp(2.2rem, 8vw, 3.2rem);
+        font-weight: 700;
+        text-align:center;
+        color: var(--accent);
+        margin-bottom: 14px;
+    }
+
+   .kana-font {
+       font-family:
+           "Noto Sans CJK JP",
+           "Noto Sans JP",
+           "Hiragino Sans",
+           "Hiragino Kaku Gothic ProN",
+           "Yu Gothic UI",
+           "Yu Gothic",
+           "Meiryo",
+           "IPAPGothic",
+           sans-serif;
+       -webkit-font-smoothing: antialiased;
+       -moz-osx-font-smoothing: grayscale;
+       text-rendering: optimizeLegibility;
+       font-synthesis-weight: none;
+   }
+   
+   .kana-pair {
+       display: flex;
+       gap: 28px;
+       align-items: center;
+   }
+
+    .kana-pair-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .kana-pair-char {
+      font-size: clamp(2.2rem, 9vw, 3rem);
+      line-height: 1.15;
+    }
+
+    .kana-pair-label {
+        font-size: 1rem;
+        font-weight:bold;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: var(--text-muted);
+    }
+
+    .tap-hint {
+      position: absolute;
+      bottom: 14px;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    /* Controls */
+    .controls {
+      width: 100%;
+      max-width: 440px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .rating-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    .rate-btn {
+      padding: 10px 6px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      font-size: 0.85rem;
+      font-weight: 600;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      transition: transform 0.1s, border-color 0.15s;
+    }
+
+    .rate-btn:active {
+      transform: scale(0.97);
+    }
+
+    .rate-btn span {
+      font-size: 0.68rem;
+      font-weight: 400;
+      color: var(--text-muted);
+    }
+
+    .rate-again { border-color: rgba(248, 81, 73, 0.5); color: var(--again); }
+    .rate-hard  { border-color: rgba(210, 153, 34, 0.5); color: var(--hard); }
+    .rate-good  { border-color: rgba(63, 185, 80, 0.5); color: var(--good); }
+    .rate-easy  { border-color: rgba(88, 166, 255, 0.5); color: var(--easy); }
+
+    .rate-again:hover { background: rgba(248, 81, 73, 0.1); }
+    .rate-hard:hover  { background: rgba(210, 153, 34, 0.1); }
+    .rate-good:hover  { background: rgba(63, 185, 80, 0.1); }
+    .rate-easy:hover  { background: rgba(88, 166, 255, 0.1); }
+
+    .nav-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .nav-btn {
+      flex: 1;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      font-size: 0.875rem;
+      font-weight: 500;
+    }
+
+    .nav-btn:hover:not(:disabled) {
+      border-color: var(--text-muted);
+    }
+
+    .nav-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .show-btn {
+      flex: 1.5;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--accent);
+      color: #0d1117;
+      font-size: 0.9rem;
+      font-weight: 700;
+    }
+
+    .show-btn:hover {
+      background: var(--accent-hover);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    @media (max-width: 480px) {
+      .card-scene {
+        height: 260px;
+      }
+
+      .rating-row {
+        gap: 6px;
+      }
+
+      .rate-btn {
+        font-size: 0.8rem;
+        padding: 8px 4px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="header">
+    <div class="header-left">
+      <button class="icon-btn" id="openDrawerBtn" aria-label="Open options">☰ Options</button>
+    </div>
+    <div class="title">Kana Anki</div>
+    <div class="header-right">
+      <span class="progress-pill" id="progressPill">0 / 0</span>
+      <button class="icon-btn" id="quickThemeBtn" aria-label="Toggle theme" title="Toggle theme">☀</button>
+    </div>
+  </header>
+
+  <div class="backdrop" id="backdrop"></div>
+
+  <aside class="drawer" id="drawer" aria-label="Options menu">
+    <div class="drawer-header">
+      <h2>Options</h2>
+      <button class="icon-btn" id="closeDrawerBtn" aria-label="Close options">×</button>
+    </div>
+
+    <div class="drawer-section">
+      <div class="drawer-section-title">Deck Selection</div>
+      <div class="option-list" id="deckList">
+        <button class="option-btn " data-deck="all">
+          <span>All Characters</span>
+          <span class="option-count" id="count-all">0</span>
+        </button>
+        <button class="option-btn active" data-deck="gojuon_basic">
+          <span>Gojuon Basic</span>
+          <span class="option-count" id="count-gojuon_basic">0</span>
+        </button>
+        <button class="option-btn" data-deck="dakuten_handakuten">
+          <span>Dakuten &amp; Handakuten</span>
+          <span class="option-count" id="count-dakuten_handakuten">0</span>
+        </button>
+        <button class="option-btn" data-deck="yoon_combinations">
+          <span>Yoon Combinations</span>
+          <span class="option-count" id="count-yoon_combinations">0</span>
+        </button>
+        <button class="option-btn" data-deck="kanji">
+            <span>Kanji</span>
+            <span class="option-count" id="count-kanji">0</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="drawer-section">
+      <div class="drawer-section-title">Display Mode</div>
+      <div class="option-list" id="modeList">
+        <button class="option-btn active" data-mode="hiragana">Hiragana → Romaji</button>
+        <button class="option-btn" data-mode="katakana">Katakana → Romaji</button>
+        <button class="option-btn" data-mode="both">Both Kana → Romaji</button>
+        <button class="option-btn" data-mode="romaji">Romaji → Kana</button>
+        <button class="option-btn" data-mode="kanji">Kanji → Hiragana</button>
+      </div>
+    </div>
+
+    <div class="drawer-section">
+      <div class="drawer-section-title">Study Actions</div>
+      <div class="action-grid">
+        <button class="action-btn" id="shuffleBtn">Shuffle Deck</button>
+        <button class="action-btn" id="resetBtn">Reset Progress</button>
+      </div>
+    </div>
+
+    <div class="drawer-section">
+      <div class="drawer-section-title">Settings</div>
+      <label class="toggle-row">
+        <span>Dark Mode</span>
+        <span class="toggle-switch">
+          <input type="checkbox" id="darkModeToggle" checked />
+          <span class="slider"></span>
+        </span>
+      </label>
+      <label class="toggle-row">
+        <span>Audio Auto-play</span>
+        <span class="toggle-switch">
+          <input type="checkbox" id="autoPlayToggle" />
+          <span class="slider"></span>
+        </span>
+      </label>
+    </div>
+
+    <div class="drawer-section">
+      <div class="drawer-section-title">Session Stats</div>
+      <div class="stats-grid">
+        <div class="stat-box">
+          <div class="stat-val" id="statAgain" style="color: var(--again)">0</div>
+          <div class="stat-label">Again</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-val" id="statHard" style="color: var(--hard)">0</div>
+          <div class="stat-label">Hard</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-val" id="statGood" style="color: var(--good)">0</div>
+          <div class="stat-label">Good</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-val" id="statEasy" style="color: var(--easy)">0</div>
+          <div class="stat-label">Easy</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="drawer-section">
+      <div class="drawer-section-title">Keyboard Shortcuts</div>
+      <div class="shortcuts">
+        <div class="shortcut-row"><span>Flip Card</span><kbd>Space</kbd></div>
+        <div class="shortcut-row"><span>Previous / Next</span><span><kbd>←</kbd> <kbd>→</kbd></span></div>
+        <div class="shortcut-row"><span>Rate Card</span><span><kbd>1</kbd>–<kbd>4</kbd></span></div>
+        <div class="shortcut-row"><span>Play Audio</span><kbd>A</kbd></div>
+        <div class="shortcut-row"><span>Close Drawer</span><kbd>Esc</kbd></div>
+      </div>
+    </div>
+  </aside>
+
+  <main class="main" id="mainStage">
+    <div class="status-box" id="statusBox">Loading japanese_characters.json...</div>
+
+    <div class="deck-badge hidden" id="deckBadge"></div>
+
+    <div class="card-scene hidden" id="cardScene">
+      <div class="card" id="flashcard">
+        <div class="card-face card-front">
+          <span class="card-label" id="frontLabel">Hiragana</span>
+          <button class="audio-btn" id="frontAudioBtn" aria-label="Play audio" title="Play audio (A)">🔊</button>
+          <div id="frontContent"></div>
+          <span class="tap-hint">Tap card or press Space to flip</span>
+        </div>
+
+        <div class="card-face card-back" >
+          <span class="card-label">Answer</span>
+          <button class="audio-btn" id="backAudioBtn" aria-label="Play audio" title="Play audio (A)">🔊</button>
+          <div id="backContent">              
+              <div class="romaji-back" id="backRomaji"></div>
+              <div class="kana-pair kana-font" lang="ja">
+                  <div class="kana-pair-item">
+                      <div class="kana-pair-char kana-font" lang="ja" id="backHiragana"></div>
+                      <div class="kana-pair-label">Hiragana</div>
+                  </div>
+                  <div class="kana-pair-item">
+                      <div class="kana-pair-char kana-font" lang="ja" id="backKatakana"></div>
+                      <div class="kana-pair-label">Katakana</div>
+                  </div>
+                  <div class="kana-pair-item">
+                      <div class="kana-pair-char kana-font" lang="ja" id="backKanji"></div>
+                      <div class="kana-pair-label">Kanji</div>
+                  </div>              
+              </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="controls hidden" id="controls">
+      <div class="rating-row hidden" id="ratingRow">
+        <button class="rate-btn rate-again" data-rate="again">Again<span>1</span></button>
+        <button class="rate-btn rate-hard" data-rate="hard">Hard<span>2</span></button>
+        <button class="rate-btn rate-good" data-rate="good">Good<span>3</span></button>
+        <button class="rate-btn rate-easy" data-rate="easy">Easy<span>4</span></button>
+      </div>
+      <div class="nav-row">
+        <button class="nav-btn" id="prevBtn">← Prev</button>
+        <button class="show-btn" id="flipBtn">Show Answer</button>
+        <button class="nav-btn" id="nextBtn">Next →</button>
+      </div>
+    </div>
+  </main>
+
+  <script>
+   const DECK_LABELS = {
+       all: "All Characters",
+       gojuon_basic: "Gojuon Basic",
+       dakuten_handakuten: "Dakuten & Handakuten",
+       yoon_combinations: "Yoon Combinations",
+       kanji:"kanji",
+   };
+
+   const state = {
+       rawData: null,
+       deckName: "gojuon_basic",
+       mode: "hiragana",
+       cards: [],
+       index: 0,
+       flipped: false,
+       autoPlay: false,
+       stats: { again: 0, hard: 0, good: 0, easy: 0 }
+   };
+
+   const el = {
+       drawer: document.getElementById("drawer"),
+       backdrop: document.getElementById("backdrop"),
+       openDrawerBtn: document.getElementById("openDrawerBtn"),
+       closeDrawerBtn: document.getElementById("closeDrawerBtn"),
+       quickThemeBtn: document.getElementById("quickThemeBtn"),
+       darkModeToggle: document.getElementById("darkModeToggle"),
+       autoPlayToggle: document.getElementById("autoPlayToggle"),
+       progressPill: document.getElementById("progressPill"),
+       statusBox: document.getElementById("statusBox"),
+       deckBadge: document.getElementById("deckBadge"),
+       cardScene: document.getElementById("cardScene"),
+       flashcard: document.getElementById("flashcard"),
+       frontLabel: document.getElementById("frontLabel"),
+       frontContent: document.getElementById("frontContent"),
+       backContent:document.getElementById("backContent"),
+       backRomaji: document.getElementById("backRomaji"),
+       backHiragana: document.getElementById("backHiragana"),
+       backKatakana: document.getElementById("backKatakana"),
+       backKanji:document.getElementById("backKanji"),
+       controls: document.getElementById("controls"),
+       ratingRow: document.getElementById("ratingRow"),
+       prevBtn: document.getElementById("prevBtn"),
+       nextBtn: document.getElementById("nextBtn"),
+       flipBtn: document.getElementById("flipBtn"),
+       frontAudioBtn: document.getElementById("frontAudioBtn"),
+       backAudioBtn: document.getElementById("backAudioBtn"),
+       shuffleBtn: document.getElementById("shuffleBtn"),
+       resetBtn: document.getElementById("resetBtn")
+   };
+
+   function openDrawer() {
+       el.drawer.classList.add("open");
+       el.backdrop.classList.add("open");
+   }
+
+   function closeDrawer() {
+       el.drawer.classList.remove("open");
+       el.backdrop.classList.remove("open");
+   }
+
+   function setTheme(dark) {
+       document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
+       el.darkModeToggle.checked = dark;
+       el.quickThemeBtn.textContent = dark ? "☀" : "☾";
+   }
+
+   function speak(text) {
+       if (!("speechSynthesis" in window) || !text) return;
+       window.speechSynthesis.cancel();
+       const utter = new SpeechSynthesisUtterance(text);
+       utter.lang = "ja-JP";
+       utter.rate = 0.85;
+       window.speechSynthesis.speak(utter);
+   }
+
+   function buildDeck(deckName) {
+       const d = state.rawData;
+       const attach = (arr, category) =>
+           (Array.isArray(arr) ? arr : []).map(item => ({ ...item, category }));
+
+       if (deckName === "all") {
+           return [
+               ...attach(d.gojuon_basic, "Gojuon Basic"),
+               ...attach(d.dakuten_handakuten, "Dakuten & Handakuten"),
+               ...attach(d.yoon_combinations, "Yoon Combinations"),
+               ...attach(d.kanji,"Kanji"),
+           ];
+       }
+       return attach(d[deckName], DECK_LABELS[deckName]);
+   }
+
+   function updateDeckCounts() {
+       const d = state.rawData;
+       const g = (d.gojuon_basic || []).length;
+       const dk = (d.dakuten_handakuten || []).length;
+       const y = (d.yoon_combinations || []).length;
+       const kj=(d.kanji || []).length;
+       document.getElementById("count-all").textContent = g + dk + y;
+       document.getElementById("count-gojuon_basic").textContent = g;
+       document.getElementById("count-dakuten_handakuten").textContent = dk;
+       document.getElementById("count-yoon_combinations").textContent = y;
+       document.getElementById("count-kanji").textContent=kj;
+   }
+
+   function updateStatsUI() {
+       document.getElementById("statAgain").textContent = state.stats.again;
+       document.getElementById("statHard").textContent = state.stats.hard;
+       document.getElementById("statGood").textContent = state.stats.good;
+       document.getElementById("statEasy").textContent = state.stats.easy;
+   }
+
+   function setFlipped(isFlipped) {
+       state.flipped = isFlipped;
+       el.flashcard.classList.toggle("flipped", isFlipped);
+       el.ratingRow.classList.toggle("hidden", !isFlipped);
+       el.flipBtn.textContent = isFlipped ? "Show Front" : "Show Answer";
+   }
+
+   function renderCard() {
+       if (!state.cards.length) {
+           el.cardScene.classList.add("hidden");
+           el.controls.classList.add("hidden");
+           el.deckBadge.classList.add("hidden");
+           el.statusBox.classList.remove("hidden", "error");
+           el.statusBox.textContent = "No cards found in this deck.";
+           el.progressPill.textContent = "0 / 0";
+           return;
+       }
+
+       const card = state.cards[state.index];
+       el.statusBox.classList.add("hidden");
+       el.deckBadge.classList.remove("hidden");
+       el.cardScene.classList.remove("hidden");
+       el.controls.classList.remove("hidden");
+
+       el.deckBadge.textContent = card.category;
+       el.progressPill.textContent = `${state.index + 1} / ${state.cards.length}`;
+
+       if (state.mode === "hiragana") {
+           el.frontLabel.textContent = "Hiragana";
+           el.frontContent.innerHTML = `<div class="kana-main kana-font" lang="ja">${card.hiragana}</div>`;           
+           el.backContent.innerHTML=`<div class="romaji-back" id="backRomaji">${card.romaji}</div>
+           <div class="kana-pair kana-font" lang="ja">
+               <div class="kana-pair-item">
+                   <div class="kana-pair-char kana-font" lang="ja" id="backHiragana"></div>
+                   <div class="kana-pair-label"></div>
+               </div>
+               <div class="kana-pair-item">
+                   <div class="kana-pair-char kana-font" lang="ja" id="backKatakana">${card.katakana}</div>
+                   <div class="kana-pair-label">Katakana</div>
+               </div>
+               <div class="kana-pair-item">
+                   <div class="kana-pair-char kana-font" lang="ja" id="backKanji"></div>
+                   <div class="kana-pair-label"></div>
+               </div>              
+           </div>`;
+       } else if (state.mode === "katakana") {
+           el.frontLabel.textContent = "Katakana";
+           el.frontContent.innerHTML = `<div class="kana-main kana-font" lang="ja">${card.katakana}</div>`;
+           el.backContent.innerHTML=`<div class="romaji-back" id="backRomaji">${card.romaji}</div>
+           <div class="kana-pair kana-font" lang="ja">
+               <div class="kana-pair-item">
+                   <div class="kana-pair-char kana-font" lang="ja" id="backKatakana"></div>
+                   <div class="kana-pair-label"></div>
+               </div>
+               <div class="kana-pair-item">
+                   <div class="kana-pair-char kana-font" lang="ja" id="backHiragana">${card.hiragana}</div>
+                   <div class="kana-pair-label">Hiragana</div>
+               </div>
+               <div class="kana-pair-item">
+                   <div class="kana-pair-char kana-font" lang="ja" id="backKanji"></div>
+                   <div class="kana-pair-label"></div>
+               </div>              
+           </div>`;
+       } else if (state.mode === "both") {
+           el.frontLabel.textContent = "Hiragana & Katakana";
+           el.frontContent.innerHTML = `
+               <div class="kana-pair">
+                   <div class="kana-pair-item">
+                       <div class="kana-pair-char kana-font" lang="ja">${card.hiragana}</div>
+                       <div class="kana-pair-label">Hiragana</div>
+                   </div>
+                   <div class="kana-pair-item ">
+                       <div class="kana-pair-char kano-font" lang="ja">${card.katakana}</div>
+                       <div class="kana-pair-label">Katakana</div>
+                   </div>
+               </div>`;
+           el.backContent.innerHTML=`<div class="romaji-back" id="backRomaji">${card.romaji}</div>
+           <div class="kana-pair " lang="ja">
+               <div class="kana-pair-item">
+                   <div class="kana-pair-char kana-font" lang="ja" id="backHiragana"></div>
+                   <div class="kana-pair-label"></div>
+               </div>
+               <div class="kana-pair-item">
+                   <div class="kana-pair-char kana-font" lang="ja" id="backKatakana"></div>
+                   <div class="kana-pair-label"></div>
+               </div>
+               <div class="kana-pair-item">
+                   <div class="kana-pair-char kana-font" lang="ja" id="backKanji"></div>
+                   <div class="kana-pair-label"></div>
+               </div>              
+           </div>`;
+       }else if (state.mode==="kanji"){
+           el.frontLabel.textContent = "Kanji";
+           el.frontContent.innerHTML = `<div class="kana-main kana-font" lang="ja">${card.kanji}</div>`;
+           el.backContent.innerHTML=`<div class="romaji-back" id="backRomaji">${card.romaji}</div>
+           <div class="kana-pair kana-font" lang="ja">
+               <div class="kana-pair-item">
+                   <div class="kana-pair-char kana-font" lang="ja" id="backHiragana">${card.hiragana}</div>
+                   <div class="kana-pair-label">Hiragana</div>
+               </div>
+               <div class="kana-pair-item">
+                   <div class="kana-pair-char kana-font" lang="ja" id="backKanji"></div>
+                   <div class="kana-pair-label"></div>
+               </div>              
+               <div class="kana-pair-item">
+                   <div class="kana-pair-char kana-font" lang="ja" id="backKatakana">${card.katakana}</div>
+                   <div class="kana-pair-label">Katakana</div>
+               </div>
+           </div>`;
+       } else {
+           el.frontLabel.textContent = "Romaji";
+           el.frontContent.innerHTML = `<div class="romaji-back" style="margin:0">${card.romaji}</div>`;
+           el.backContent.innerHTML=`<div class="romaji-back" id="backRomaji"></div>
+           <div class="kana-pair kana-font" lang="ja">
+               <div class="kana-pair-item">
+                   <div class="kana-pair-char kana-main kana-font " lang="ja" id="backHiragana">${card.hiragana}</div>
+                   <div class="kana-pair-label">Hiragana</div>
+               </div>
+               <div class="kana-pair-item">
+                   <div class="kana-pair-char kana-font" lang="ja" id="backKanji"></div>
+                   <div class="kana-pair-label"></div>
+               </div>
+               <div class="kana-pair-item">
+                   <div class="kana-pair-char kana-main kana-font " lang="ja" id="backKatakana">${card.katakana}</div>
+                   <div class="kana-pair-label">Katakana</div>
+               </div>
+           </div>`;
+       }
+
+       el.backRomaji.textContent = card.romaji;
+       el.backHiragana.textContent = card.hiragana;
+       el.backKatakana.textContent = card.katakana;
+       el.backKanji.textContent = card.kanji;
+       
+       setFlipped(false);
+       el.prevBtn.disabled = state.index === 0;
+       el.nextBtn.disabled = state.index === state.cards.length - 1;
+
+       if (state.autoPlay) {
+           speak(card.hiragana);
+       }
+   }
+
+   function rateCard(rating) {
+       if (!state.cards.length) return;
+       state.stats[rating]++;
+       updateStatsUI();
+
+       if (rating === "again") {
+           const [current] = state.cards.splice(state.index, 1);
+           const insertAt = Math.min(state.index + 3, state.cards.length);
+           state.cards.splice(insertAt, 0, current);
+       } else if (state.index < state.cards.length - 1) {
+           state.index++;
+       } else {
+           state.index = 0;
+       }
+       renderCard();
+   }
+
+   function shuffleDeck() {
+       for (let i = state.cards.length - 1; i > 0; i--) {
+           const j = Math.floor(Math.random() * (i + 1));
+           [state.cards[i], state.cards[j]] = [state.cards[j], state.cards[i]];
+       }
+       state.index = 0;
+       renderCard();
+   }
+
+   function resetProgress() {
+       state.stats = { again: 0, hard: 0, good: 0, easy: 0 };
+       updateStatsUI();
+       state.cards = buildDeck(state.deckName);
+       state.index = 0;
+       renderCard();
+   }
+
+   async function loadCharacters() {
+       try {
+           const res = await fetch("./japanese_characters.json");
+           if (!res.ok) throw new Error(`HTTP ${res.status}`);
+           const data = await res.json();
+           if (!data.gojuon_basic || !data.dakuten_handakuten || !data.yoon_combinations || !data.kanji ) {
+               throw new Error("Invalid JSON structure");
+           }
+           state.rawData = data;
+           updateDeckCounts();
+           state.cards = buildDeck(state.deckName);
+           state.index = 0;
+           renderCard();
+       } catch (err) {
+           el.statusBox.classList.remove("hidden");
+           el.statusBox.classList.add("error");
+           el.statusBox.innerHTML = `
+               <div>Could not load <strong>./japanese_characters.json</strong> (${err.message}).</div>
+               <div>Ensure the JSON file is in the same folder and serve via a local HTTP server:</div>
+               <code>python3 -m http.server</code>
+           `;
+       }
+   }
+
+   // Event listeners
+   el.openDrawerBtn.addEventListener("click", openDrawer);
+   el.closeDrawerBtn.addEventListener("click", closeDrawer);
+   el.backdrop.addEventListener("click", closeDrawer);
+
+   el.quickThemeBtn.addEventListener("click", () => {
+       const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+       setTheme(!isDark);
+   });
+
+   el.darkModeToggle.addEventListener("change", e => setTheme(e.target.checked));
+   el.autoPlayToggle.addEventListener("change", e => {
+       state.autoPlay = e.target.checked;
+   });
+
+   document.getElementById("deckList").addEventListener("click", e => {
+       const btn = e.target.closest("[data-deck]");
+       if (!btn || !state.rawData) return;
+       document.querySelectorAll("#deckList .option-btn").forEach(b => b.classList.remove("active"));
+       btn.classList.add("active");
+       state.deckName = btn.dataset.deck;
+       state.cards = buildDeck(state.deckName);
+       state.index = 0;
+       renderCard();
+       closeDrawer();
+   });
+
+   document.getElementById("modeList").addEventListener("click", e => {
+       const btn = e.target.closest("[data-mode]");
+       if (!btn) return;
+       document.querySelectorAll("#modeList .option-btn").forEach(b => b.classList.remove("active"));
+       btn.classList.add("active");
+       state.mode = btn.dataset.mode;
+       renderCard();
+       closeDrawer();
+   });
+
+   el.shuffleBtn.addEventListener("click", () => {
+       shuffleDeck();
+       closeDrawer();
+   });
+
+   el.resetBtn.addEventListener("click", () => {
+       resetProgress();
+       closeDrawer();
+   });
+
+   el.flashcard.addEventListener("click", e => {
+       if (e.target.closest(".audio-btn")) return;
+       setFlipped(!state.flipped);
+   });
+
+   el.flipBtn.addEventListener("click", () => setFlipped(!state.flipped));
+
+   el.prevBtn.addEventListener("click", () => {
+       if (state.index > 0) {
+           state.index--;
+           renderCard();
+       }
+   });
+
+   el.nextBtn.addEventListener("click", () => {
+       if (state.index < state.cards.length - 1) {
+           state.index++;
+           renderCard();
+       }
+   });
+
+   el.frontAudioBtn.addEventListener("click", () => {
+       if (state.cards[state.index]) speak(state.cards[state.index].hiragana);
+   });
+
+   el.backAudioBtn.addEventListener("click", () => {
+       if (state.cards[state.index]) speak(state.cards[state.index].hiragana);
+   });
+
+   el.ratingRow.addEventListener("click", e => {
+       const btn = e.target.closest("[data-rate]");
+       if (btn) rateCard(btn.dataset.rate);
+   });
+
+   document.addEventListener("keydown", e => {
+       if (e.key === "Escape") {
+           closeDrawer();
+           return;
+       }
+       if (!state.cards.length) return;
+
+       if (e.code === "Space") {
+           e.preventDefault();
+           setFlipped(!state.flipped);
+       } else if (e.key === "ArrowLeft" && state.index > 0) {
+           state.index--;
+           renderCard();
+       } else if (e.key === "ArrowRight" && state.index < state.cards.length - 1) {
+           state.index++;
+           renderCard();
+       } else if (e.key.toLowerCase() === "a") {
+           speak(state.cards[state.index].hiragana);
+       } else if (state.flipped) {
+           const map = { "1": "again", "2": "hard", "3": "good", "4": "easy" };
+           if (map[e.key]) rateCard(map[e.key]);
+       }
+   });
+
+   loadCharacters();
+  </script>
+</body>
+</html>

@@ -1,0 +1,908 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <link rel="manifest" href="./manifest.json" />
+        <title>Keki Anki — Japanese Flashcards</title>
+        <!-- Tailwind CSS via CDN -->
+        <script src="https://cdn.tailwindcss.com"></script>
+        <script>
+         tailwind.config = {
+             darkMode: 'class',
+             theme: {
+                 extend: {
+                     fontFamily: {
+                         sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+                         jp: ['"Noto Sans JP"', '"Hiragino Kaku Gothic ProN"', '"Yu Gothic"', 'Meiryo', 'sans-serif'],
+                     }
+                 }
+             }
+         }
+        </script>
+        <!-- Google Fonts: Inter & Noto Sans JP -->
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+        <link type="stylesheet" href="styles.css">
+        <style>
+         /* Custom 3D Flip Card Styles */
+         .perspective-1000 {
+             perspective: 1200px;
+         }
+         .transform-style-3d {
+             transform-style: preserve-3d;
+             transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+         }
+         .rotate-y-180 {
+             transform: rotateY(180deg);
+         }
+         .backface-hidden {
+             -webkit-backface-visibility: hidden;
+             backface-visibility: hidden;
+         }
+         /* Smooth subtle background transitions */
+         body {
+             transition: background-color 0.25s ease, color 0.25s ease;
+         }
+         /* Slide-out drawer transition */
+         #side-drawer {
+             transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+         }
+         #drawer-backdrop {
+             transition: opacity 0.25s ease;
+         }
+        </style>
+    </head>
+    <body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col font-sans antialiased selection:bg-indigo-100 dark:selection:bg-indigo-900 overflow-x-hidden">
+        
+        <!-- Drawer Backdrop Overlay -->
+        <div id="drawer-backdrop" class="fixed inset-0 z-40 bg-slate-900/50 backdrop-blur-[2px] opacity-0 pointer-events-none" aria-hidden="true"></div>
+        
+        <!-- Slide-out Side Drawer -->
+        <aside id="side-drawer" class="fixed top-0 left-0 z-50 h-full w-80 max-w-[85vw] bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 shadow-2xl -translate-x-full flex flex-col" aria-label="Study Options" aria-hidden="true">
+            <!-- Drawer Header -->
+            <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-lg bg-indigo-600 text-white flex items-center justify-center font-jp font-bold text-base shadow-sm">
+                        あ
+                    </div>
+                    <span class="font-bold text-base tracking-tight">Study Options</span>
+                </div>
+                <button id="btn-close-drawer" aria-label="Close options menu"
+                        class="p-2 rounded-lg text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-800 dark:hover:text-white transition cursor-pointer">
+                    <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+            
+            <!-- Scrollable Drawer Body -->
+            <div class="flex-1 overflow-y-auto px-5 py-5 space-y-6">
+                
+                <!-- 1. Deck Selection -->
+                <div>
+                    <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-2.5">Deck Selection</h3>
+                    <div class="flex flex-col gap-1.5">
+                        <button data-deck="all" class="deck-pill w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium transition cursor-pointer bg-indigo-600 text-white shadow-sm">
+                            <span>All Characters</span>
+                            <span class="text-xs opacity-90 font-semibold">104</span>
+                        </button>
+                        <button data-deck="gojuon_basic" class="deck-pill w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium transition cursor-pointer text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+                            <span>Gojuon Basic</span>
+                            <span class="text-xs text-slate-400 dark:text-slate-500 font-semibold">46</span>
+                        </button>
+                        <button data-deck="dakuten_handakuten" class="deck-pill w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium transition cursor-pointer text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+                            <span>Dakuten &amp; Handakuten</span>
+                            <span class="text-xs text-slate-400 dark:text-slate-500 font-semibold">25</span>
+                        </button>
+                        <button data-deck="yoon_combinations" class="deck-pill w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium transition cursor-pointer text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+                            <span>Yoon Combinations</span>
+                            <span class="text-xs text-slate-400 dark:text-slate-500 font-semibold">33</span>
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- 2. Display Mode -->
+                <div>
+                    <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-2.5">Display Mode</h3>
+                    <div class="grid grid-cols-1 gap-1.5">
+                        <button data-mode="hiragana" class="mode-btn w-full text-left px-3.5 py-2.5 rounded-xl text-sm font-medium transition cursor-pointer bg-indigo-50 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
+                            Hiragana Only
+                        </button>
+                        <button data-mode="katakana" class="mode-btn w-full text-left px-3.5 py-2.5 rounded-xl text-sm font-medium transition cursor-pointer text-slate-700 dark:text-slate-300 border border-transparent hover:bg-slate-100 dark:hover:bg-slate-800">
+                            Katakana Only
+                        </button>
+                        <button data-mode="both" class="mode-btn w-full text-left px-3.5 py-2.5 rounded-xl text-sm font-medium transition cursor-pointer text-slate-700 dark:text-slate-300 border border-transparent hover:bg-slate-100 dark:hover:bg-slate-800">
+                            Both (Hira &amp; Kata)
+                        </button>
+                        <button data-mode="romaji" class="mode-btn w-full text-left px-3.5 py-2.5 rounded-xl text-sm font-medium transition cursor-pointer text-slate-700 dark:text-slate-300 border border-transparent hover:bg-slate-100 dark:hover:bg-slate-800">
+                            Romaji Prompt <span class="text-xs opacity-70">(Kana on back)</span>
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- 3. Study Actions -->
+                <div>
+                    <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-2.5">Study Actions</h3>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button id="btn-shuffle" class="px-3 py-2.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition flex items-center justify-center gap-1.5 cursor-pointer">
+                            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                            </svg>
+                            Shuffle Deck
+                        </button>
+                        <button id="btn-reset" class="px-3 py-2.5 rounded-xl text-xs font-semibold bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 border border-rose-200/70 dark:border-rose-900/70 hover:bg-rose-100 dark:hover:bg-rose-900/50 transition flex items-center justify-center gap-1.5 cursor-pointer">
+                            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582M20 20v-5h-.581M4 9a8 8 0 0114.32-3.906M20 15a8 8 0 01-14.32 3.906" />
+                            </svg>
+                            Reset Progress
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- 4. Settings -->
+                <div>
+                    <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-2.5">Settings</h3>
+                    <div class="space-y-2.5">
+                        <!-- Audio Auto-Play Toggle -->
+                        <label class="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/60 cursor-pointer">
+                            <div class="flex flex-col">
+                                <span class="text-sm font-medium text-slate-800 dark:text-slate-100">Audio Auto-play</span>
+                                <span class="text-[11px] text-slate-500 dark:text-slate-400">Speak Japanese on flip</span>
+                            </div>
+                            <input type="checkbox" id="toggle-autoplay" class="sr-only peer">
+                            <div class="relative w-10 h-5 bg-slate-300 dark:bg-slate-600 rounded-full peer peer-checked:bg-indigo-600 transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-transform peer-checked:after:translate-x-5"></div>
+                        </label>
+                        
+                        <!-- Dark Mode Toggle -->
+                        <label class="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/60 cursor-pointer">
+                            <div class="flex flex-col">
+                                <span class="text-sm font-medium text-slate-800 dark:text-slate-100">Dark Mode</span>
+                                <span class="text-[11px] text-slate-500 dark:text-slate-400">Easy on the eyes</span>
+                            </div>
+                            <input type="checkbox" id="toggle-darkmode" class="sr-only peer">
+                            <div class="relative w-10 h-5 bg-slate-300 dark:bg-slate-600 rounded-full peer peer-checked:bg-indigo-600 transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-transform peer-checked:after:translate-x-5"></div>
+                        </label>
+                    </div>
+                </div>
+                
+                <!-- 5. Session Stats -->
+                <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/60 flex items-center justify-around text-center">
+                    <div>
+                        <div id="stat-mastered" class="text-lg font-bold text-emerald-600 dark:text-emerald-400">0</div>
+                        <div class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Mastered</div>
+                    </div>
+                    <div class="h-7 w-px bg-slate-200 dark:bg-slate-700"></div>
+                    <div>
+                        <div id="stat-requeue" class="text-lg font-bold text-amber-600 dark:text-amber-400">0</div>
+                        <div class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Reviewing</div>
+                    </div>
+                </div>
+                
+                <!-- 6. Keyboard Shortcuts Reference Card -->
+                <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/60">
+                    <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-2.5">Keyboard Shortcuts</h3>
+                    <div class="space-y-1.5 text-xs text-slate-600 dark:text-slate-300">
+                        <div class="flex items-center justify-between">
+                            <span>Flip Card</span>
+                            <kbd class="px-1.5 py-0.5 rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-sans font-medium">Space</kbd>
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <span>Rate (Again–Easy)</span>
+                            <kbd class="px-1.5 py-0.5 rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-sans font-medium">1 – 4</kbd>
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <span>Prev / Next Card</span>
+                            <span>
+                                <kbd class="px-1.5 py-0.5 rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-sans font-medium">←</kbd>
+                                <kbd class="px-1.5 py-0.5 rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-sans font-medium">→</kbd>
+                            </span>
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <span>Close Menu</span>
+                            <kbd class="px-1.5 py-0.5 rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-sans font-medium">Esc</kbd>
+                        </div>
+                    </div>
+                </div>
+                
+            </div>
+        </aside>
+        
+        <!-- Minimalist Slim Top Header -->
+        <header class="w-full max-w-4xl mx-auto px-4 pt-4 pb-2 flex items-center justify-between gap-4">
+            <!-- Left: Hamburger / Options Button -->
+            <button id="btn-open-drawer" aria-label="Open study options"
+                    class="flex items-center gap-2 px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition shadow-sm cursor-pointer">
+                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+                </svg>
+                <span class="text-sm font-medium hidden sm:inline">Options</span>
+            </button>
+            
+            <!-- Center: App Title -->
+            <div class="flex items-center gap-2">
+                <h1 class="text-base sm:text-lg font-bold tracking-tight">Kana Anki</h1>
+            </div>
+            
+            <!-- Right: Progress Pill + Quick Dark Mode Toggle -->
+            <div class="flex items-center gap-2">
+                <div id="card-counter" class="px-3 py-1.5 rounded-full text-xs font-semibold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 shadow-sm tabular-nums">
+                    1 / 104
+                </div>
+                <button id="theme-toggle" aria-label="Toggle dark mode"
+                        class="p-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition shadow-sm cursor-pointer">
+                    <svg id="icon-sun" class="w-4 h-4 hidden dark:block" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+                    </svg>
+                    <svg id="icon-moon" class="w-4 h-4 block dark:hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+                    </svg>
+                </button>
+            </div>
+        </header>
+        
+        <!-- Main Centered Content -->
+        <main class="flex-1 w-full max-w-3xl mx-auto px-4 pb-8 pt-4 flex flex-col items-center justify-center gap-5">
+            
+            <!-- Subtle Progress Bar -->
+            <div class="w-full max-w-xl h-1.5 bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden">
+                <div id="progress-bar" class="h-full bg-indigo-600 dark:bg-indigo-500 rounded-full transition-all duration-300 ease-out" style="width: 1%;"></div>
+            </div>
+            
+            <!-- Flashcard Area -->
+            <section id="study-area" class="w-full flex flex-col items-center gap-5">
+                
+                <!-- 3D Flip Card Container -->
+                <div id="card-container" class="perspective-1000 w-full max-w-xl h-80 sm:h-96 cursor-pointer select-none" role="button" tabindex="0" aria-label="Flashcard. Press Space or click to flip.">
+                    <div id="card-inner" class="relative w-full h-full transform-style-3d">
+                        
+                        <!-- FRONT FACE -->
+                        <div class="absolute inset-0 backface-hidden rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-lg shadow-slate-200/60 dark:shadow-black/40 p-6 sm:p-8 flex flex-col items-center justify-between">
+                            <div class="w-full flex items-center justify-between">
+                                <span id="front-category" class="px-3 py-1 rounded-full text-xs font-semibold bg-indigo-50 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300 border border-indigo-100 dark:border-indigo-900">
+                                    Gojuon Basic
+                                </span>
+                                <span id="front-status-badge" class="hidden px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-50 dark:bg-amber-950/70 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-900">
+                                    Re-queued
+                                </span>
+                            </div>
+                            
+                            <!-- Main Character Display -->
+                            <div id="front-chars" class="flex items-center justify-center gap-6 sm:gap-10 font-jp font-bold text-slate-900 dark:text-white leading-none">
+                                <span class="text-8xl sm:text-9xl">あ</span>
+                            </div>
+                            
+                            <div class="text-xs font-medium text-slate-400 dark:text-slate-500 flex items-center gap-1.5">
+                                <span>Tap card or press</span>
+                                <kbd class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 font-sans">Space</kbd>
+                                <span>to reveal</span>
+                            </div>
+                        </div>
+                        
+                        <!-- BACK FACE -->
+                        <div class="absolute inset-0 backface-hidden rotate-y-180 rounded-3xl bg-white dark:bg-slate-900 border border-indigo-200 dark:border-indigo-900/60 shadow-lg shadow-slate-200/60 dark:shadow-black/40 p-6 sm:p-8 flex flex-col items-center justify-between">
+                            <div class="w-full flex items-center justify-between">
+                                <span id="back-category" class="px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                                    Gojuon Basic
+                                </span>
+                                <!-- Audio Pronunciation Button -->
+                                <button id="btn-audio" type="button" title="Pronounce (Japanese)"
+                                        class="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-indigo-50 dark:bg-indigo-950/70 text-indigo-600 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-900 transition border border-indigo-100 dark:border-indigo-800 cursor-pointer">
+                                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+                                    </svg>
+                                    Listen
+                                </button>
+                            </div>
+                            
+                            <!-- Romaji Prominent -->
+                            <div class="text-center">
+                                <div class="text-xs uppercase tracking-widest font-semibold text-slate-400 dark:text-slate-500 mb-1">Romaji</div>
+                                <div id="back-romaji" class="text-5xl sm:text-6xl font-bold text-indigo-600 dark:text-indigo-400 tracking-tight">
+                                    a
+                                </div>
+                            </div>
+                            
+                            <!-- Hiragana & Katakana Side-by-side -->
+                            <div class="w-full grid grid-cols-2 gap-3 sm:gap-4 pt-2">
+                                <div class="rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-100 dark:border-slate-700/70 py-3 px-4 flex flex-col items-center">
+                                    <span class="text-[11px] uppercase tracking-wider font-semibold text-slate-400 dark:text-slate-500 mb-1">Hiragana</span>
+                                    <span id="back-hiragana" class="font-jp text-4xl sm:text-5xl font-bold text-slate-900 dark:text-white">あ</span>
+                                </div>
+                                <div class="rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-100 dark:border-slate-700/70 py-3 px-4 flex flex-col items-center">
+                                    <span class="text-[11px] uppercase tracking-wider font-semibold text-slate-400 dark:text-slate-500 mb-1">Katakana</span>
+                                    <span id="back-katakana" class="font-jp text-4xl sm:text-5xl font-bold text-slate-900 dark:text-white">ア</span>
+                                </div>
+                            </div>
+                        </div>
+                        
+                    </div>
+                </div>
+                
+                <!-- Anki Rating Buttons (Visible after flip) -->
+                <div id="rating-controls" class="w-full max-w-xl grid grid-cols-4 gap-2 sm:gap-3 opacity-0 pointer-events-none transition-all duration-200">
+                    <button data-rate="again" class="rate-btn flex flex-col items-center justify-center py-2.5 px-2 rounded-2xl bg-rose-50 dark:bg-rose-950/60 hover:bg-rose-100 dark:hover:bg-rose-900/70 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 transition cursor-pointer shadow-sm">
+                        <span class="text-sm font-bold">Again</span>
+                        <span class="text-[11px] opacity-80">Re-queue <kbd class="hidden sm:inline font-sans">[1]</kbd></span>
+                    </button>
+                    <button data-rate="hard" class="rate-btn flex flex-col items-center justify-center py-2.5 px-2 rounded-2xl bg-amber-50 dark:bg-amber-950/60 hover:bg-amber-100 dark:hover:bg-amber-900/70 border border-amber-200 dark:border-amber-800 text-amber-700 dark:text-amber-300 transition cursor-pointer shadow-sm">
+                        <span class="text-sm font-bold">Hard</span>
+                        <span class="text-[11px] opacity-80">Keep going <kbd class="hidden sm:inline font-sans">[2]</kbd></span>
+                    </button>
+                    <button data-rate="good" class="rate-btn flex flex-col items-center justify-center py-2.5 px-2 rounded-2xl bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/70 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 transition cursor-pointer shadow-sm">
+                        <span class="text-sm font-bold">Good</span>
+                        <span class="text-[11px] opacity-80">Solid recall <kbd class="hidden sm:inline font-sans">[3]</kbd></span>
+                    </button>
+                    <button data-rate="easy" class="rate-btn flex flex-col items-center justify-center py-2.5 px-2 rounded-2xl bg-sky-50 dark:bg-sky-950/60 hover:bg-sky-100 dark:hover:bg-sky-900/70 border border-sky-200 dark:border-sky-800 text-sky-700 dark:text-sky-300 transition cursor-pointer shadow-sm">
+                        <span class="text-sm font-bold">Easy</span>
+                        <span class="text-[11px] opacity-80">Mastered <kbd class="hidden sm:inline font-sans">[4]</kbd></span>
+                    </button>
+                </div>
+                
+                <!-- Navigation Controls -->
+                <div class="w-full max-w-xl flex items-center justify-between gap-3">
+                    <button id="btn-prev" class="flex-1 sm:flex-none px-5 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200 font-medium text-sm hover:bg-slate-100 dark:hover:bg-slate-800 transition flex items-center justify-center gap-1.5 cursor-pointer shadow-sm disabled:opacity-40 disabled:cursor-not-allowed">
+                        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+                        </svg>
+                        Prev
+                    </button>
+                    
+                    <button id="btn-flip" class="flex-1 sm:px-10 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm transition shadow-sm cursor-pointer">
+                        Flip Card
+                    </button>
+                    
+                    <button id="btn-next" class="flex-1 sm:flex-none px-5 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200 font-medium text-sm hover:bg-slate-100 dark:hover:bg-slate-800 transition flex items-center justify-center gap-1.5 cursor-pointer shadow-sm disabled:opacity-40 disabled:cursor-not-allowed">
+                        Next
+                        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+                        </svg>
+                    </button>
+                </div>
+            </section>
+            
+            <!-- Completion Screen (Hidden by default) -->
+            <section id="complete-screen" class="hidden w-full max-w-xl mx-auto rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-lg p-8 sm:p-10 text-center flex-col items-center gap-5">
+                <div class="w-16 h-16 rounded-2xl bg-emerald-100 dark:bg-emerald-950/70 text-emerald-600 dark:text-emerald-400 flex items-center justify-center text-3xl">
+                    🎉
+                </div>
+                <div>
+                    <h2 class="text-2xl font-bold tracking-tight mb-1">Deck Complete!</h2>
+                    <p id="complete-subtitle" class="text-sm text-slate-500 dark:text-slate-400">
+                        You reviewed all characters in this session.
+                    </p>
+                </div>
+                <div class="grid grid-cols-3 gap-3 w-full pt-2">
+                    <div class="rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-100 dark:border-emerald-900 p-3">
+                        <div id="sum-easy" class="text-2xl font-bold text-emerald-600 dark:text-emerald-400">0</div>
+                        <div class="text-xs font-medium text-slate-500 dark:text-slate-400">Easy</div>
+                    </div>
+                    <div class="rounded-2xl bg-sky-50 dark:bg-sky-950/40 border border-sky-100 dark:border-sky-900 p-3">
+                        <div id="sum-good" class="text-2xl font-bold text-sky-600 dark:text-sky-400">0</div>
+                        <div class="text-xs font-medium text-slate-500 dark:text-slate-400">Good</div>
+                    </div>
+                    <div class="rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-100 dark:border-amber-900 p-3">
+                        <div id="sum-hard" class="text-2xl font-bold text-amber-600 dark:text-amber-400">0</div>
+                        <div class="text-xs font-medium text-slate-500 dark:text-slate-400">Hard</div>
+                    </div>
+                </div>
+                <div class="flex flex-wrap items-center justify-center gap-3 pt-2">
+                    <button id="btn-restart" class="px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm transition cursor-pointer shadow-sm">
+                        Study Again
+                    </button>
+                    <button id="btn-shuffle-restart" class="px-6 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold text-sm transition cursor-pointer">
+                        Shuffle &amp; Restart
+                    </button>
+                </div>
+            </section>
+            
+        </main>
+        
+        <script>
+         // Complete Japanese Character Data (104 characters)
+         const KANA_DATA = {
+             gojuon_basic: [
+                 { romaji: "a", hiragana: "あ", katakana: "ア" },
+                 { romaji: "i", hiragana: "い", katakana: "イ" },
+                 { romaji: "u", hiragana: "う", katakana: "ウ" },
+                 { romaji: "e", hiragana: "え", katakana: "エ" },
+                 { romaji: "o", hiragana: "お", katakana: "オ" },
+                 { romaji: "ka", hiragana: "か", katakana: "カ" },
+                 { romaji: "ki", hiragana: "き", katakana: "キ" },
+                 { romaji: "ku", hiragana: "く", katakana: "ク" },
+                 { romaji: "ke", hiragana: "け", katakana: "ケ" },
+                 { romaji: "ko", hiragana: "こ", katakana: "コ" },
+                 { romaji: "sa", hiragana: "さ", katakana: "サ" },
+                 { romaji: "shi", hiragana: "し", katakana: "シ" },
+                 { romaji: "su", hiragana: "す", katakana: "ス" },
+                 { romaji: "se", hiragana: "せ", katakana: "セ" },
+                 { romaji: "so", hiragana: "そ", katakana: "ソ" },
+                 { romaji: "ta", hiragana: "た", katakana: "タ" },
+                 { romaji: "chi", hiragana: "ち", katakana: "チ" },
+                 { romaji: "tsu", hiragana: "つ", katakana: "ツ" },
+                 { romaji: "te", hiragana: "て", katakana: "テ" },
+                 { romaji: "to", hiragana: "と", katakana: "ト" },
+                 { romaji: "na", hiragana: "な", katakana: "ナ" },
+                 { romaji: "ni", hiragana: "に", katakana: "ニ" },
+                 { romaji: "nu", hiragana: "ぬ", katakana: "ヌ" },
+                 { romaji: "ne", hiragana: "ね", katakana: "ネ" },
+                 { romaji: "no", hiragana: "の", katakana: "ノ" },
+                 { romaji: "ha", hiragana: "は", katakana: "ハ" },
+                 { romaji: "hi", hiragana: "ひ", katakana: "ヒ" },
+                 { romaji: "fu", hiragana: "ふ", katakana: "フ" },
+                 { romaji: "he", hiragana: "へ", katakana: "ヘ" },
+                 { romaji: "ho", hiragana: "ほ", katakana: "ホ" },
+                 { romaji: "ma", hiragana: "ま", katakana: "マ" },
+                 { romaji: "mi", hiragana: "み", katakana: "ミ" },
+                 { romaji: "mu", hiragana: "む", katakana: "ム" },
+                 { romaji: "me", hiragana: "め", katakana: "メ" },
+                 { romaji: "mo", hiragana: "も", katakana: "モ" },
+                 { romaji: "ya", hiragana: "や", katakana: "ヤ" },
+                 { romaji: "yu", hiragana: "ゆ", katakana: "ユ" },
+                 { romaji: "yo", hiragana: "よ", katakana: "ヨ" },
+                 { romaji: "ra", hiragana: "ら", katakana: "ラ" },
+                 { romaji: "ri", hiragana: "り", katakana: "リ" },
+                 { romaji: "ru", hiragana: "る", katakana: "ル" },
+                 { romaji: "re", hiragana: "れ", katakana: "レ" },
+                 { romaji: "ro", hiragana: "ろ", katakana: "ロ" },
+                 { romaji: "wa", hiragana: "わ", katakana: "ワ" },
+                 { romaji: "wo", hiragana: "を", katakana: "ヲ" },
+                 { romaji: "n", hiragana: "ん", katakana: "ン" }
+             ],
+             dakuten_handakuten: [
+                 { romaji: "ga", hiragana: "が", katakana: "ガ" },
+                 { romaji: "gi", hiragana: "ぎ", katakana: "ギ" },
+                 { romaji: "gu", hiragana: "ぐ", katakana: "グ" },
+                 { romaji: "ge", hiragana: "げ", katakana: "ゲ" },
+                 { romaji: "go", hiragana: "ご", katakana: "ゴ" },
+                 { romaji: "za", hiragana: "ざ", katakana: "ザ" },
+                 { romaji: "ji", hiragana: "じ", katakana: "ジ" },
+                 { romaji: "zu", hiragana: "ず", katakana: "ズ" },
+                 { romaji: "ze", hiragana: "ぜ", katakana: "ゼ" },
+                 { romaji: "zo", hiragana: "ぞ", katakana: "ゾ" },
+                 { romaji: "da", hiragana: "だ", katakana: "ダ" },
+                 { romaji: "ji (di)", hiragana: "ぢ", katakana: "ヂ" },
+                 { romaji: "zu (du)", hiragana: "づ", katakana: "ヅ" },
+                 { romaji: "de", hiragana: "で", katakana: "デ" },
+                 { romaji: "do", hiragana: "ど", katakana: "ド" },
+                 { romaji: "ba", hiragana: "ば", katakana: "バ" },
+                 { romaji: "bi", hiragana: "び", katakana: "ビ" },
+                 { romaji: "bu", hiragana: "ぶ", katakana: "ブ" },
+                 { romaji: "be", hiragana: "べ", katakana: "ベ" },
+                 { romaji: "bo", hiragana: "ぼ", katakana: "ボ" },
+                 { romaji: "pa", hiragana: "ぱ", katakana: "パ" },
+                 { romaji: "pi", hiragana: "ぴ", katakana: "ピ" },
+                 { romaji: "pu", hiragana: "ぷ", katakana: "プ" },
+                 { romaji: "pe", hiragana: "ぺ", katakana: "ペ" },
+                 { romaji: "po", hiragana: "ぽ", katakana: "ポ" }
+             ],
+             yoon_combinations: [
+                 { romaji: "kya", hiragana: "きゃ", katakana: "キャ" },
+                 { romaji: "kyu", hiragana: "きゅ", katakana: "キュ" },
+                 { romaji: "kyo", hiragana: "きょ", katakana: "キョ" },
+                 { romaji: "sha", hiragana: "しゃ", katakana: "シャ" },
+                 { romaji: "shu", hiragana: "しゅ", katakana: "シュ" },
+                 { romaji: "sho", hiragana: "しょ", katakana: "ショ" },
+                 { romaji: "cha", hiragana: "ちゃ", katakana: "チャ" },
+                 { romaji: "chu", hiragana: "ちゅ", katakana: "チュ" },
+                 { romaji: "cho", hiragana: "ちょ", katakana: "チョ" },
+                 { romaji: "nya", hiragana: "にゃ", katakana: "ニャ" },
+                 { romaji: "nyu", hiragana: "にゅ", katakana: "ニュ" },
+                 { romaji: "nyo", hiragana: "にょ", katakana: "ニョ" },
+                 { romaji: "hya", hiragana: "ひゃ", katakana: "ヒャ" },
+                 { romaji: "hyu", hiragana: "ひゅ", katakana: "ヒュ" },
+                 { romaji: "hyo", hiragana: "ひょ", katakana: "ヒョ" },
+                 { romaji: "mya", hiragana: "みゃ", katakana: "ミャ" },
+                 { romaji: "myu", hiragana: "みゅ", katakana: "ミュ" },
+                 { romaji: "myo", hiragana: "みょ", katakana: "ミョ" },
+                 { romaji: "rya", hiragana: "りゃ", katakana: "リャ" },
+                 { romaji: "ryu", hiragana: "りゅ", katakana: "リュ" },
+                 { romaji: "ryo", hiragana: "りょ", katakana: "リョ" },
+                 { romaji: "gya", hiragana: "ぎゃ", katakana: "ギャ" },
+                 { romaji: "gyu", hiragana: "ぎゅ", katakana: "ギュ" },
+                 { romaji: "gyo", hiragana: "ぎょ", katakana: "ギョ" },
+                 { romaji: "ja", hiragana: "じゃ", katakana: "ジャ" },
+                 { romaji: "ju", hiragana: "じゅ", katakana: "ジュ" },
+                 { romaji: "jo", hiragana: "じょ", katakana: "ジョ" },
+                 { romaji: "bya", hiragana: "びゃ", katakana: "ビャ" },
+                 { romaji: "byu", hiragana: "びゅ", katakana: "ビュ" },
+                 { romaji: "byo", hiragana: "びょ", katakana: "ビョ" },
+                 { romaji: "pya", hiragana: "ぴゃ", katakana: "ピャ" },
+                 { romaji: "pyu", hiragana: "ぴゅ", katakana: "ピュ" },
+                 { romaji: "pyo", hiragana: "ぴょ", katakana: "ピョ" }
+             ]
+         };
+         
+         const CATEGORY_LABELS = {
+             gojuon_basic: "Gojuon Basic",
+             dakuten_handakuten: "Dakuten & Handakuten",
+             yoon_combinations: "Yoon Combinations"
+         };
+         
+         // Flatten with category metadata
+         function buildDeckArray(deckKey) {
+             const keys = deckKey === 'all' ? Object.keys(KANA_DATA) : [deckKey];
+             const list = [];
+             keys.forEach((key) => {
+                 KANA_DATA[key].forEach((item) => {
+                     list.push({
+                         ...item,
+                         category: key,
+                         categoryLabel: CATEGORY_LABELS[key],
+                         requeued: false
+                     });
+                 });
+             });
+             return list;
+         }
+         
+         // Application State
+         let state = {
+             deckKey: 'all',
+             displayMode: 'hiragana', // 'hiragana' | 'katakana' | 'both' | 'romaji'
+             cards: [],
+             currentIndex: 0,
+             isFlipped: false,
+             autoPlay: false,
+             drawerOpen: false,
+             ratings: {}, // { hiragana: 'easy' | 'good' | 'hard' }
+             requeueCount: 0
+         };
+         
+         // DOM References
+         const el = {
+             sideDrawer: document.getElementById('side-drawer'),
+             drawerBackdrop: document.getElementById('drawer-backdrop'),
+             btnOpenDrawer: document.getElementById('btn-open-drawer'),
+             btnCloseDrawer: document.getElementById('btn-close-drawer'),
+             toggleAutoplay: document.getElementById('toggle-autoplay'),
+             toggleDarkmode: document.getElementById('toggle-darkmode'),
+             cardContainer: document.getElementById('card-container'),
+             cardInner: document.getElementById('card-inner'),
+             frontCategory: document.getElementById('front-category'),
+             frontStatusBadge: document.getElementById('front-status-badge'),
+             frontChars: document.getElementById('front-chars'),
+             backCategory: document.getElementById('back-category'),
+             backRomaji: document.getElementById('back-romaji'),
+             backHiragana: document.getElementById('back-hiragana'),
+             backKatakana: document.getElementById('back-katakana'),
+             ratingControls: document.getElementById('rating-controls'),
+             cardCounter: document.getElementById('card-counter'),
+             progressBar: document.getElementById('progress-bar'),
+             statMastered: document.getElementById('stat-mastered'),
+             statRequeue: document.getElementById('stat-requeue'),
+             btnPrev: document.getElementById('btn-prev'),
+             btnFlip: document.getElementById('btn-flip'),
+             btnNext: document.getElementById('btn-next'),
+             btnShuffle: document.getElementById('btn-shuffle'),
+             btnReset: document.getElementById('btn-reset'),
+             btnAudio: document.getElementById('btn-audio'),
+             studyArea: document.getElementById('study-area'),
+             completeScreen: document.getElementById('complete-screen'),
+             sumEasy: document.getElementById('sum-easy'),
+             sumGood: document.getElementById('sum-good'),
+             sumHard: document.getElementById('sum-hard'),
+             btnRestart: document.getElementById('btn-restart'),
+             btnShuffleRestart: document.getElementById('btn-shuffle-restart'),
+             themeToggle: document.getElementById('theme-toggle')
+         };
+         
+         // Drawer Controls
+         function openDrawer() {
+             state.drawerOpen = true;
+             el.sideDrawer.classList.remove('-translate-x-full');
+             el.sideDrawer.setAttribute('aria-hidden', 'false');
+             el.drawerBackdrop.classList.remove('opacity-0', 'pointer-events-none');
+             el.drawerBackdrop.classList.add('opacity-100');
+             el.drawerBackdrop.setAttribute('aria-hidden', 'false');
+         }
+         
+         function closeDrawer() {
+             state.drawerOpen = false;
+             el.sideDrawer.classList.add('-translate-x-full');
+             el.sideDrawer.setAttribute('aria-hidden', 'true');
+             el.drawerBackdrop.classList.add('opacity-0', 'pointer-events-none');
+             el.drawerBackdrop.classList.remove('opacity-100');
+             el.drawerBackdrop.setAttribute('aria-hidden', 'true');
+         }
+         
+         // Fisher-Yates Shuffle
+         function shuffleArray(arr) {
+             const copy = [...arr];
+             for (let i = copy.length - 1; i > 0; i--) {
+                 const j = Math.floor(Math.random() * (i + 1));
+                 [copy[i], copy[j]] = [copy[j], copy[i]];
+             }
+             return copy;
+         }
+         
+         // Load a deck
+         function loadDeck(deckKey, shouldShuffle = false) {
+             state.deckKey = deckKey;
+             let cards = buildDeckArray(deckKey);
+             if (shouldShuffle) cards = shuffleArray(cards);
+             state.cards = cards;
+             state.currentIndex = 0;
+             state.isFlipped = false;
+             state.ratings = {};
+             state.requeueCount = 0;
+             
+             // Update active deck pill in drawer
+             document.querySelectorAll('.deck-pill').forEach((btn) => {
+                 const active = btn.dataset.deck === deckKey;
+                 btn.className = active
+                               ? 'deck-pill w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium transition cursor-pointer bg-indigo-600 text-white shadow-sm'
+                               : 'deck-pill w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium transition cursor-pointer text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800';
+             });
+             
+             el.studyArea.classList.remove('hidden');
+             el.completeScreen.classList.add('hidden');
+             el.completeScreen.classList.remove('flex');
+             renderCard();
+             updateStats();
+         }
+         
+         // Render current card
+         function renderCard() {
+             if (state.currentIndex >= state.cards.length) {
+                 showCompleteScreen();
+                 return;
+             }
+             
+             const card = state.cards[state.currentIndex];
+             state.isFlipped = false;
+             el.cardInner.classList.remove('rotate-y-180');
+             updateRatingVisibility();
+             
+             // Category badges
+             el.frontCategory.textContent = card.categoryLabel;
+             el.backCategory.textContent = card.categoryLabel;
+             el.frontStatusBadge.classList.toggle('hidden', !card.requeued);
+             
+             // Front character rendering based on display mode
+             const isCombo = card.hiragana.length > 1;
+             const singleSize = isCombo ? 'text-7xl sm:text-8xl' : 'text-8xl sm:text-9xl';
+             const dualSize = isCombo ? 'text-5xl sm:text-6xl' : 'text-6xl sm:text-7xl';
+             
+             if (state.displayMode === 'hiragana') {
+                 el.frontChars.innerHTML = `<span class="${singleSize}">${card.hiragana}</span>`;
+             } else if (state.displayMode === 'katakana') {
+                 el.frontChars.innerHTML = `<span class="${singleSize}">${card.katakana}</span>`;
+             } else if (state.displayMode === 'romaji') {
+                 el.frontChars.innerHTML = `
+                     <div class="flex flex-col items-center">
+                         <span class="text-xs font-sans uppercase tracking-widest text-slate-400 dark:text-slate-500 mb-2">Romaji</span>
+                         <span class="font-sans text-6xl sm:text-7xl font-bold text-indigo-600 dark:text-indigo-400">${card.romaji}</span>
+                     </div>
+                 `;
+             } else {
+                 el.frontChars.innerHTML = `
+                     <div class="flex flex-col items-center">
+                         <span class="${dualSize}">${card.hiragana}</span>
+                         <span class="text-[11px] font-sans uppercase tracking-wider text-slate-400 dark:text-slate-500 mt-2">Hiragana</span>
+                     </div>
+                     <div class="h-16 w-px bg-slate-200 dark:bg-slate-700"></div>
+                     <div class="flex flex-col items-center">
+                         <span class="${dualSize}">${card.katakana}</span>
+                         <span class="text-[11px] font-sans uppercase tracking-wider text-slate-400 dark:text-slate-500 mt-2">Katakana</span>
+                     </div>
+                 `;
+             }
+             
+             // Back face
+             el.backRomaji.textContent = card.romaji;
+             el.backHiragana.textContent = card.hiragana;
+             el.backKatakana.textContent = card.katakana;
+             
+             // Counter & Progress Bar
+             const total = state.cards.length;
+             const current = state.currentIndex + 1;
+             el.cardCounter.textContent = `${current} / ${total}`;
+             const pct = Math.min(100, Math.round((current / total) * 100));
+             el.progressBar.style.width = `${pct}%`;
+             
+             // Nav buttons disabled state
+             el.btnPrev.disabled = state.currentIndex === 0;
+             el.btnNext.disabled = state.currentIndex >= total - 1;
+         }
+         
+         function toggleFlip() {
+             if (state.currentIndex >= state.cards.length) return;
+             state.isFlipped = !state.isFlipped;
+             el.cardInner.classList.toggle('rotate-y-180', state.isFlipped);
+             updateRatingVisibility();
+             
+             if (state.isFlipped && state.autoPlay) {
+                 speakCurrentCard();
+             }
+         }
+         
+         function updateRatingVisibility() {
+             if (state.isFlipped) {
+                 el.ratingControls.classList.remove('opacity-0', 'pointer-events-none');
+                 el.ratingControls.classList.add('opacity-100');
+             } else {
+                 el.ratingControls.classList.add('opacity-0', 'pointer-events-none');
+                 el.ratingControls.classList.remove('opacity-100');
+             }
+         }
+         
+         function handleRate(rating) {
+             if (!state.isFlipped || state.currentIndex >= state.cards.length) return;
+             const card = state.cards[state.currentIndex];
+             
+             if (rating === 'again') {
+                 // Re-queue 2-3 cards ahead in the current session
+                 const requeuedCard = { ...card, requeued: true };
+                 const insertAt = Math.min(state.currentIndex + 3, state.cards.length);
+                 state.cards.splice(insertAt, 0, requeuedCard);
+                 state.requeueCount++;
+             } else {
+                 state.ratings[card.hiragana] = rating;
+             }
+             
+             updateStats();
+             state.currentIndex++;
+             renderCard();
+         }
+         
+         function updateStats() {
+             const vals = Object.values(state.ratings);
+             const mastered = vals.filter((r) => r === 'easy' || r === 'good').length;
+             el.statMastered.textContent = mastered;
+             el.statRequeue.textContent = state.requeueCount;
+         }
+         
+         function showCompleteScreen() {
+             el.studyArea.classList.add('hidden');
+             el.completeScreen.classList.remove('hidden');
+             el.completeScreen.classList.add('flex');
+             el.progressBar.style.width = '100%';
+             el.cardCounter.textContent = 'Complete';
+             
+             const vals = Object.values(state.ratings);
+             el.sumEasy.textContent = vals.filter((r) => r === 'easy').length;
+             el.sumGood.textContent = vals.filter((r) => r === 'good').length;
+             el.sumHard.textContent = vals.filter((r) => r === 'hard').length;
+         }
+         
+         // Japanese Text-to-Speech via Web Speech API
+         function speakCurrentCard(e) {
+             if (e) e.stopPropagation();
+             if (!('speechSynthesis' in window)) return;
+             const card = state.cards[state.currentIndex];
+             if (!card) return;
+             
+             window.speechSynthesis.cancel();
+             const utterance = new SpeechSynthesisUtterance(card.hiragana);
+             utterance.lang = 'ja-JP';
+             utterance.rate = 0.9;
+             window.speechSynthesis.speak(utterance);
+         }
+         
+         // Theme handling (synced between header icon & drawer toggle)
+         function applyTheme(isDark) {
+             document.documentElement.classList.toggle('dark', isDark);
+             el.toggleDarkmode.checked = isDark;
+             localStorage.setItem('kanadeck-theme', isDark ? 'dark' : 'light');
+         }
+         
+         function initTheme() {
+             const saved = localStorage.getItem('kanadeck-theme');
+             const isDark = saved === 'dark' || (!saved && window.matchMedia('(prefers-color-scheme: dark)').matches);
+             applyTheme(isDark);
+         }
+         
+         function toggleTheme() {
+             const isDark = !document.documentElement.classList.contains('dark');
+             applyTheme(isDark);
+         }
+         
+         // Event Listeners: Drawer
+         el.btnOpenDrawer.addEventListener('click', openDrawer);
+         el.btnCloseDrawer.addEventListener('click', closeDrawer);
+         el.drawerBackdrop.addEventListener('click', closeDrawer);
+         
+         // Event Listeners: Settings Toggles
+         el.toggleAutoplay.addEventListener('change', (e) => {
+             state.autoPlay = e.target.checked;
+         });
+         el.toggleDarkmode.addEventListener('change', (e) => {
+             applyTheme(e.target.checked);
+         });
+         el.themeToggle.addEventListener('click', toggleTheme);
+         
+         // Event Listeners: Card & Nav
+         el.cardContainer.addEventListener('click', toggleFlip);
+         el.btnFlip.addEventListener('click', toggleFlip);
+         el.btnAudio.addEventListener('click', speakCurrentCard);
+         
+         el.btnPrev.addEventListener('click', () => {
+             if (state.currentIndex > 0) {
+                 state.currentIndex--;
+                 renderCard();
+             }
+         });
+         
+         el.btnNext.addEventListener('click', () => {
+             if (state.currentIndex < state.cards.length - 1) {
+                 state.currentIndex++;
+                 renderCard();
+             }
+         });
+         
+         el.btnShuffle.addEventListener('click', () => {
+             loadDeck(state.deckKey, true);
+             closeDrawer();
+         });
+         el.btnReset.addEventListener('click', () => {
+             loadDeck(state.deckKey, false);
+             closeDrawer();
+         });
+         el.btnRestart.addEventListener('click', () => loadDeck(state.deckKey, false));
+         el.btnShuffleRestart.addEventListener('click', () => loadDeck(state.deckKey, true));
+         
+         document.querySelectorAll('.deck-pill').forEach((btn) => {
+             btn.addEventListener('click', () => {
+                 loadDeck(btn.dataset.deck, false);
+                 closeDrawer();
+             });
+         });
+         
+         document.querySelectorAll('.mode-btn').forEach((btn) => {
+             btn.addEventListener('click', () => {
+                 state.displayMode = btn.dataset.mode;
+                 document.querySelectorAll('.mode-btn').forEach((b) => {
+                     const active = b.dataset.mode === state.displayMode;
+                     b.className = active
+                                 ? 'mode-btn w-full text-left px-3.5 py-2.5 rounded-xl text-sm font-medium transition cursor-pointer bg-indigo-50 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800'
+                                 : 'mode-btn w-full text-left px-3.5 py-2.5 rounded-xl text-sm font-medium transition cursor-pointer text-slate-700 dark:text-slate-300 border border-transparent hover:bg-slate-100 dark:hover:bg-slate-800';
+                 });
+                 renderCard();
+                 closeDrawer();
+             });
+         });
+         
+         document.querySelectorAll('.rate-btn').forEach((btn) => {
+             btn.addEventListener('click', () => handleRate(btn.dataset.rate));
+         });
+         
+         // Keyboard Shortcuts
+         document.addEventListener('keydown', (e) => {
+             if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+             
+             if (e.code === 'Escape' && state.drawerOpen) {
+                 closeDrawer();
+                 return;
+             }
+             
+             if (state.drawerOpen) return;
+             
+             if (e.code === 'Space') {
+                 e.preventDefault();
+                 toggleFlip();
+             } else if (e.code === 'ArrowLeft') {
+                 if (state.currentIndex > 0) {
+                     state.currentIndex--;
+                     renderCard();
+                 }
+             } else if (e.code === 'ArrowRight') {
+                 if (state.currentIndex < state.cards.length - 1) {
+                     state.currentIndex++;
+                     renderCard();
+                 }
+             } else if (state.isFlipped) {
+                 if (e.key === '1') handleRate('again');
+                 if (e.key === '2') handleRate('hard');
+                 if (e.key === '3') handleRate('good');
+                 if (e.key === '4') handleRate('easy');
+             }
+         });
+         
+         // Initialize App
+         initTheme();
+         loadDeck('all', false);
+        </script>
+    </body>
+</html>
